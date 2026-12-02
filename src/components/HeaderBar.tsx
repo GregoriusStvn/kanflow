@@ -1,5 +1,5 @@
 import { useId, useRef, type ChangeEvent, type RefObject } from 'react';
-import { Download, Plus, Search, Upload, X } from 'lucide-react';
+import { Columns3, Download, ListChecks, Plus, Search, Upload, X } from 'lucide-react';
 import type { Priority } from '../types/kanban.ts';
 
 interface HeaderBarProps {
@@ -57,12 +57,42 @@ export function HeaderBar({
 
       <div className="header-brand">
         <h1 className="header-title">KanFlow</h1>
-        <span className="header-stats">
-          {isFiltering
-            ? `${visibleTaskCount} of ${totalTaskCount} tasks`
-            : `${totalTaskCount} ${totalTaskCount === 1 ? 'task' : 'tasks'}`}{' '}
-          · {columnCount} {columnCount === 1 ? 'column' : 'columns'}
-        </span>
+        <span className="header-divider" aria-hidden="true" />
+        <div className="header-stats" aria-label="Board summary">
+          <span
+            className={`header-stat-item ${isFiltering ? 'header-stat-item--filtered' : ''}`}
+            aria-label={
+              isFiltering
+                ? `${visibleTaskCount} of ${totalTaskCount} tasks`
+                : `${totalTaskCount} ${totalTaskCount === 1 ? 'task' : 'tasks'}`
+            }
+          >
+            <ListChecks size={13} className="header-stat-icon" aria-hidden="true" />
+            <span className="header-stat-value">
+              {isFiltering ? (
+                <>
+                  {visibleTaskCount}
+                  <span className="header-stat-total">/{totalTaskCount}</span>
+                </>
+              ) : (
+                totalTaskCount
+              )}
+            </span>
+            <span className="header-stat-label">
+              {totalTaskCount === 1 && !isFiltering ? 'task' : 'tasks'}
+            </span>
+          </span>
+          <span
+            className="header-stat-item"
+            aria-label={`${columnCount} ${columnCount === 1 ? 'column' : 'columns'}`}
+          >
+            <Columns3 size={13} className="header-stat-icon" aria-hidden="true" />
+            <span className="header-stat-value">{columnCount}</span>
+            <span className="header-stat-label">
+              {columnCount === 1 ? 'column' : 'columns'}
+            </span>
+          </span>
+        </div>
       </div>
 
       <div className="header-controls">

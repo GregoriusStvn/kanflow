@@ -188,9 +188,10 @@ export function Board({
               type="button"
               className="add-column-lane"
               onClick={onAddColumn}
+              title="Add column"
             >
               <Plus size={15} aria-hidden="true" />
-              Add column
+              <span className="add-column-label">Add column</span>
             </button>
           </div>
 
