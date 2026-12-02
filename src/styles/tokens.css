@@ -1,0 +1,93 @@
+:root {
+  /* Typography: IBM Plex Sans + IBM Plex Mono (deliberate technical pairing) */
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Type scale */
+  --text-xs: 0.75rem;      /* 12px - tags, keycaps, compact metadata */
+  --text-sm: 0.875rem;     /* 14px - secondary labels, controls */
+  --text-base: 1rem;       /* 16px - minimum body size */
+  --text-lg: 1.125rem;     /* 18px - dialog titles */
+  --text-xl: 1.25rem;      /* 20px - app heading */
+
+  /* Warm paper-and-ink OKLCH surfaces (no pure black/white, no purple/indigo) */
+  --surface-canvas: oklch(95.5% 0.007 80);
+  --surface-header: oklch(98.2% 0.004 80);
+  --surface-column: oklch(92.8% 0.008 80);
+  --surface-card: oklch(99.2% 0.003 80);
+  --surface-card-hover: oklch(99.8% 0.002 80);
+  --surface-overlay: oklch(99.4% 0.003 80);
+  --surface-inset: oklch(97.2% 0.005 80);
+  --surface-hover: oklch(91.2% 0.009 80);
+
+  /* Ink roles (WCAG AA verified against canvas, column, and card) */
+  --ink-primary: oklch(20% 0.012 75);
+  --ink-secondary: oklch(37% 0.012 75);
+  --ink-muted: oklch(44% 0.010 75);
+
+  /* Borders */
+  --border-subtle: oklch(86% 0.010 80);
+  --border-card: oklch(82% 0.012 80);
+  --border-strong: oklch(62% 0.014 75);
+
+  /* Single deliberate action accent: burnt terracotta */
+  --accent-primary: oklch(46% 0.145 35);
+  --accent-primary-hover: oklch(40% 0.15 35);
+  --accent-ink: oklch(98.5% 0.005 80);
+  --accent-soft: oklch(94% 0.03 35);
+  --focus-ring: oklch(44% 0.15 35);
+
+  /* Semantic priority & status signals (always paired with text + shape) */
+  --prio-high-ink: oklch(40% 0.16 22);
+  --prio-high-bg: oklch(94% 0.035 22);
+  --prio-high-border: oklch(80% 0.08 22);
+
+  --prio-med-ink: oklch(40% 0.11 70);
+  --prio-med-bg: oklch(95% 0.04 82);
+  --prio-med-border: oklch(82% 0.08 80);
+
+  --prio-low-ink: oklch(36% 0.075 160);
+  --prio-low-bg: oklch(94% 0.025 160);
+  --prio-low-border: oklch(82% 0.05 160);
+
+  --danger-ink: oklch(41% 0.17 24);
+  --danger-bg: oklch(94% 0.04 24);
+  --danger-border: oklch(72% 0.12 24);
+
+  --success-ink: oklch(36% 0.10 155);
+  --success-bg: oklch(94% 0.03 155);
+  --success-border: oklch(78% 0.07 155);
+
+  /* Toast dark ink surface */
+  --toast-surface: oklch(22% 0.012 75);
+  --toast-ink: oklch(96% 0.006 80);
+  --toast-muted: oklch(78% 0.008 80);
+  --toast-accent: oklch(74% 0.13 40);
+
+  /* Scrollbar tokens (>= 3:1 thumb/track contrast) */
+  --scrollbar-thumb: oklch(60% 0.012 80);
+  --scrollbar-track: oklch(91% 0.008 80);
+
+  /* Spacing scale (4px grid) */
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.25rem;  /* 20px */
+  --space-6: 1.5rem;   /* 24px */
+
+  /* Deliberate radius hierarchy */
+  --radius-xs: 2px;    /* keycaps, tags, badges */
+  --radius-sm: 4px;    /* cards, inputs, buttons */
+  --radius-md: 6px;    /* columns, dialogs, toast */
+
+  /* Elevation (dose-capped: flat cards + ledge; shadow only on overlay/dialog/toast) */
+  --shadow-card: 0 1px 0 oklch(80% 0.01 80);
+  --shadow-overlay: 0 12px 28px -6px oklch(20% 0.015 75 / 0.18), 0 2px 6px oklch(20% 0.015 75 / 0.08);
+  --shadow-dialog: 0 18px 40px -10px oklch(18% 0.015 75 / 0.25);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+}
