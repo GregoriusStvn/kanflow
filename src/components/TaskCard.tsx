@@ -1,11 +1,12 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Pencil, Trash2 } from 'lucide-react';
+import { AlignLeft, Calendar, GripVertical, Pencil, Trash2 } from 'lucide-react';
 import type { Priority, Task } from '../types/kanban.ts';
 
 interface TaskCardProps {
   task: Task;
   isOverlay?: boolean;
+  onSelect?: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDelete: (taskId: string) => void;
 }
@@ -19,10 +20,56 @@ const PRIORITY_META: Record<
   low: { label: 'Low', symbol: '▼', className: 'priority-badge--low' },
 };
 
+const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
+
+function formatDueBadge(dueDateIso?: string): {
+  text: string;
+  fullText: string;
+  modifierClass: string;
+} | null {
+  if (!dueDateIso) return null;
+  const dueDate = new Date(dueDateIso);
+  const dueMs = dueDate.getTime();
+  if (Number.isNaN(dueMs)) return null;
+
+  const now = new Date();
+  const diffMs = dueMs - now.getTime();
+  const shortDate = new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(dueDate.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+  }).format(dueDate);
+  const fullText = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(dueDate);
+
+  if (diffMs < 0) {
+    return {
+      text: `Overdue · ${shortDate}`,
+      fullText: `Overdue (${fullText})`,
+      modifierClass: 'task-due-badge--overdue',
+    };
+  }
+  if (diffMs <= FORTY_EIGHT_HOURS_MS) {
+    return {
+      text: `Due ${shortDate}`,
+      fullText: `Due within 48 hours (${fullText})`,
+      modifierClass: 'task-due-badge--soon',
+    };
+  }
+  return {
+    text: `Due ${shortDate}`,
+    fullText: `Due ${fullText}`,
+    modifierClass: '',
+  };
+}
+
 function TaskCardInner({
   task,
   isOverlay,
   isDragging,
+  onSelect,
   onEdit,
   onDelete,
   dragHandleProps,
@@ -30,11 +77,50 @@ function TaskCardInner({
   task: Task;
   isOverlay?: boolean;
   isDragging?: boolean;
+  onSelect?: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDelete: (taskId: string) => void;
   dragHandleProps?: Record<string, unknown>;
 }) {
   const prio = PRIORITY_META[task.priority];
+  const dueBadge = formatDueBadge(task.dueDate);
+
+  const cardBody = (
+    <>
+      <h3 className="task-title">{task.title}</h3>
+
+      {!isOverlay && task.description ? (
+        <div className="task-desc-reveal">
+          <div className="task-desc-reveal-inner">
+            <p className="task-description">{task.description}</p>
+          </div>
+        </div>
+      ) : null}
+
+      {dueBadge ? (
+        <div className="task-due-row">
+          <span
+            className={`task-due-badge ${dueBadge.modifierClass}`.trim()}
+            title={dueBadge.fullText}
+            aria-label={dueBadge.fullText}
+          >
+            <Calendar size={12} aria-hidden="true" />
+            <span>{dueBadge.text}</span>
+          </span>
+        </div>
+      ) : null}
+
+      {task.tags.length > 0 ? (
+        <div className="task-tags" aria-label="Tags">
+          {task.tags.map((tag) => (
+            <span key={tag} className="task-tag">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
 
   return (
     <article
@@ -60,6 +146,15 @@ function TaskCardInner({
             <span aria-hidden="true">{prio.symbol}</span>
             {prio.label}
           </span>
+          {task.description ? (
+            <span
+              className="task-desc-indicator"
+              title="Has description"
+              aria-label="Has description"
+            >
+              <AlignLeft size={12} aria-hidden="true" />
+            </span>
+          ) : null}
         </div>
 
         {!isOverlay ? (
@@ -86,26 +181,23 @@ function TaskCardInner({
         ) : null}
       </div>
 
-      <h3 className="task-title">{task.title}</h3>
-
-      {task.description ? (
-        <p className="task-description">{task.description}</p>
-      ) : null}
-
-      {task.tags.length > 0 ? (
-        <div className="task-tags" aria-label="Tags">
-          {task.tags.map((tag) => (
-            <span key={tag} className="task-tag">
-              #{tag}
-            </span>
-          ))}
-        </div>
-      ) : null}
+      {isOverlay ? (
+        <div className="task-card-trigger">{cardBody}</div>
+      ) : (
+        <button
+          type="button"
+          className="task-card-trigger"
+          onClick={() => onSelect?.(task)}
+          aria-label={`View details for ${task.title}`}
+        >
+          {cardBody}
+        </button>
+      )}
     </article>
   );
 }
 
-function SortableTaskCard({ task, onEdit, onDelete }: TaskCardProps) {
+function SortableTaskCard({ task, onSelect, onEdit, onDelete }: TaskCardProps) {
   const {
     attributes,
     listeners,
@@ -128,6 +220,7 @@ function SortableTaskCard({ task, onEdit, onDelete }: TaskCardProps) {
       <TaskCardInner
         task={task}
         isDragging={isDragging}
+        onSelect={onSelect}
         onEdit={onEdit}
         onDelete={onDelete}
         dragHandleProps={{ ...attributes, ...listeners }}
@@ -136,17 +229,31 @@ function SortableTaskCard({ task, onEdit, onDelete }: TaskCardProps) {
   );
 }
 
-export function TaskCard({ task, isOverlay, onEdit, onDelete }: TaskCardProps) {
+export function TaskCard({
+  task,
+  isOverlay,
+  onSelect,
+  onEdit,
+  onDelete,
+}: TaskCardProps) {
   if (isOverlay) {
     return (
       <TaskCardInner
         task={task}
         isOverlay
+        onSelect={onSelect}
         onEdit={onEdit}
         onDelete={onDelete}
       />
     );
   }
 
-  return <SortableTaskCard task={task} onEdit={onEdit} onDelete={onDelete} />;
+  return (
+    <SortableTaskCard
+      task={task}
+      onSelect={onSelect}
+      onEdit={onEdit}
+      onDelete={onDelete}
+    />
+  );
 }

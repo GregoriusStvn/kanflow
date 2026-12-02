@@ -31,6 +31,7 @@ interface BoardProps {
     overTaskId: string | null,
   ) => void;
   onAddTask: (columnId: string) => void;
+  onSelectTask: (task: Task) => void;
   onEditTask: (task: Task) => void;
   onDeleteTask: (taskId: string) => void;
   onAddColumn: () => void;
@@ -48,6 +49,7 @@ export function Board({
   visibleTaskCount,
   onMoveTask,
   onAddTask,
+  onSelectTask,
   onEditTask,
   onDeleteTask,
   onAddColumn,
@@ -177,6 +179,7 @@ export function Board({
                 entry={entry}
                 isFiltering={isFiltering}
                 onAddTask={onAddTask}
+                onSelectTask={onSelectTask}
                 onEditTask={onEditTask}
                 onDeleteTask={onDeleteTask}
                 onEditColumn={onEditColumn}

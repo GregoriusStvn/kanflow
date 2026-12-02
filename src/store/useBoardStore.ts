@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer } from 'react';
 import type { Column, Priority, Task } from '../types/kanban.ts';
+import type { LmsImportTaskDraft } from '../utils/icsParser.ts';
 import {
   boardReducer,
   type CreateTaskInput,
@@ -103,6 +104,13 @@ export function useBoardStore() {
     dispatch({ type: 'IMPORT_BOARD', payload: { columns, tasks } });
   }, []);
 
+  const importLmsTasks = useCallback(
+    (columnId: string, drafts: LmsImportTaskDraft[]) => {
+      dispatch({ type: 'IMPORT_LMS_TASKS', payload: { columnId, drafts } });
+    },
+    [],
+  );
+
   return {
     columns: state.columns,
     tasks: state.tasks,
@@ -122,5 +130,6 @@ export function useBoardStore() {
     setFilterPriority,
     resetFilters,
     importBoard,
+    importLmsTasks,
   };
 }

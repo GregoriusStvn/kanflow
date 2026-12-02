@@ -3,6 +3,8 @@ import { Board } from './components/Board.tsx';
 import { ColumnModal } from './components/ColumnModal.tsx';
 import { DeleteColumnModal } from './components/DeleteColumnModal.tsx';
 import { HeaderBar } from './components/HeaderBar.tsx';
+import { LmsImportModal } from './components/LmsImportModal.tsx';
+import { TaskDetailModal } from './components/TaskDetailModal.tsx';
 import { TaskModal } from './components/TaskModal.tsx';
 import { ToastBar, type NoticeToast } from './components/ToastBar.tsx';
 import { useFilteredBoard } from './hooks/useFilteredBoard.ts';
@@ -10,6 +12,7 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.ts';
 import { exportBoardJson } from './store/storage.ts';
 import { useBoardStore } from './store/useBoardStore.ts';
 import { parseImportedBoard, type Column, type Priority, type Task } from './types/kanban.ts';
+import type { LmsImportTaskDraft } from './utils/icsParser.ts';
 
 type TaskModalState = {
   task: Task | null;
@@ -45,6 +48,7 @@ export function App() {
     setFilterPriority,
     resetFilters,
     importBoard,
+    importLmsTasks,
   } = useBoardStore();
 
   const {
@@ -57,9 +61,11 @@ export function App() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [taskModal, setTaskModal] = useState<TaskModalState>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [columnModal, setColumnModal] = useState<ColumnModalState>(null);
   const [deleteColumnTarget, setDeleteColumnTarget] =
     useState<DeleteColumnState>(null);
+  const [pendingIcsFile, setPendingIcsFile] = useState<File | null>(null);
   const [notice, setNotice] = useState<NoticeToast | null>(null);
 
   useEffect(() => {
@@ -98,8 +104,19 @@ export function App() {
     setSearchQuery('');
   }, [setSearchQuery]);
 
+  const selectedTask = selectedTaskId
+    ? (tasks.find((t) => t.id === selectedTaskId) ?? null)
+    : null;
+  const selectedColumnTitle = selectedTask
+    ? (columns.find((c) => c.id === selectedTask.columnId)?.title ?? '')
+    : '';
+
   const isModalOpen =
-    taskModal !== null || columnModal !== null || deleteColumnTarget !== null;
+    taskModal !== null ||
+    selectedTask !== null ||
+    columnModal !== null ||
+    deleteColumnTarget !== null ||
+    pendingIcsFile !== null;
 
   useKeyboardShortcuts({
     isModalOpen,
@@ -114,6 +131,7 @@ export function App() {
     columnId: string;
     title: string;
     description?: string;
+    dueDate?: string;
     priority: Priority;
     tags: string[];
   }): void {
@@ -123,6 +141,7 @@ export function App() {
         columnId: data.columnId,
         title: data.title,
         description: data.description,
+        dueDate: data.dueDate,
         priority: data.priority,
         tags: data.tags,
       });
@@ -131,10 +150,23 @@ export function App() {
         columnId: data.columnId,
         title: data.title,
         description: data.description,
+        dueDate: data.dueDate,
         priority: data.priority,
         tags: data.tags,
       });
     }
+  }
+
+  function handleImportLms(
+    columnId: string,
+    drafts: LmsImportTaskDraft[],
+    summary: { addedCount: number; updatedCount: number },
+  ): void {
+    importLmsTasks(columnId, drafts);
+    showNotice(
+      'success',
+      `Imported ${summary.addedCount} new, updated ${summary.updatedCount} LMS tasks`,
+    );
   }
 
   function handleSaveColumn(data: {
@@ -168,7 +200,40 @@ export function App() {
   async function handleImportFile(file: File): Promise<void> {
     try {
       const text = await file.text();
-      const parsedJson: unknown = JSON.parse(text);
+      const trimmed = text.replace(/^\uFEFF/, '').trimStart();
+      const lowerName = file.name.toLowerCase();
+      const isIcs =
+        trimmed.includes('BEGIN:VCALENDAR') ||
+        (lowerName.endsWith('.ics') &&
+          !trimmed.startsWith('{') &&
+          !trimmed.startsWith('['));
+
+      if (isIcs) {
+        setPendingIcsFile(file);
+        return;
+      }
+
+      const isJson =
+        lowerName.endsWith('.json') ||
+        trimmed.startsWith('{') ||
+        trimmed.startsWith('[');
+
+      if (!isJson) {
+        showNotice(
+          'error',
+          'Unsupported file format. Choose a KanFlow backup (.json) or an LMS calendar export (.ics).',
+        );
+        return;
+      }
+
+      let parsedJson: unknown;
+      try {
+        parsedJson = JSON.parse(text);
+      } catch {
+        showNotice('error', 'Could not read file: invalid JSON syntax.');
+        return;
+      }
+
       const validated = parseImportedBoard(parsedJson);
 
       if (!validated.ok) {
@@ -182,7 +247,7 @@ export function App() {
         `Imported ${validated.tasks.length} ${validated.tasks.length === 1 ? 'task' : 'tasks'} across ${validated.columns.length} columns.`,
       );
     } catch {
-      showNotice('error', 'Could not read file: invalid JSON syntax.');
+      showNotice('error', 'Could not read the selected file.');
     }
   }
 
@@ -212,6 +277,7 @@ export function App() {
         visibleTaskCount={visibleTaskCount}
         onMoveTask={moveTask}
         onAddTask={(columnId) => openNewTaskModal(columnId)}
+        onSelectTask={(task) => setSelectedTaskId(task.id)}
         onEditTask={(task) =>
           setTaskModal({ task, defaultColumnId: task.columnId })
         }
@@ -229,6 +295,20 @@ export function App() {
         defaultColumnId={taskModal?.defaultColumnId ?? sortedColumns[0]?.id ?? ''}
         onClose={() => setTaskModal(null)}
         onSave={handleSaveTask}
+      />
+
+      <TaskDetailModal
+        task={selectedTask}
+        columnTitle={selectedColumnTitle}
+        onClose={() => setSelectedTaskId(null)}
+        onEdit={(task) => {
+          setSelectedTaskId(null);
+          setTaskModal({ task, defaultColumnId: task.columnId });
+        }}
+        onDelete={(taskId) => {
+          deleteTask(taskId);
+          setSelectedTaskId(null);
+        }}
       />
 
       <ColumnModal
@@ -249,6 +329,16 @@ export function App() {
         }
         onClose={() => setDeleteColumnTarget(null)}
         onConfirm={deleteColumn}
+      />
+
+      <LmsImportModal
+        open={pendingIcsFile !== null}
+        initialFile={pendingIcsFile}
+        columns={sortedColumns}
+        existingTasks={tasks}
+        defaultColumnId={sortedColumns[0]?.id ?? ''}
+        onClose={() => setPendingIcsFile(null)}
+        onImport={handleImportLms}
       />
 
       <ToastBar

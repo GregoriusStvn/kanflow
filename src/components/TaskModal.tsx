@@ -14,6 +14,7 @@ interface TaskModalProps {
     columnId: string;
     title: string;
     description?: string;
+    dueDate?: string;
     priority: Priority;
     tags: string[];
   }) => void;
@@ -25,6 +26,31 @@ const PRIORITIES: ReadonlyArray<{ value: Priority; label: string; symbol: string
   { value: 'high', label: 'High', symbol: '▲' },
 ];
 
+function isoToDateInputValue(iso?: string): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function dateInputValueToIso(value: string, existingIso?: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return undefined;
+  if (existingIso && isoToDateInputValue(existingIso) === trimmed) {
+    return existingIso;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const localDate = new Date(year, month, day, 23, 59, 0, 0);
+  return Number.isNaN(localDate.getTime()) ? undefined : localDate.toISOString();
+}
+
 function TaskForm({
   columns,
   initialTask,
@@ -35,6 +61,7 @@ function TaskForm({
   const titleId = useId();
   const titleErrId = useId();
   const columnIdField = useId();
+  const dueDateId = useId();
   const descId = useId();
   const tagInputId = useId();
 
@@ -42,6 +69,9 @@ function TaskForm({
   const [titleTouched, setTitleTouched] = useState(false);
   const [columnId, setColumnId] = useState(
     initialTask?.columnId ?? defaultColumnId ?? columns[0]?.id ?? '',
+  );
+  const [dueDateInput, setDueDateInput] = useState(() =>
+    isoToDateInputValue(initialTask?.dueDate),
   );
   const [priority, setPriority] = useState<Priority>(
     initialTask?.priority ?? 'medium',
@@ -102,6 +132,7 @@ function TaskForm({
       columnId,
       title: title.trim(),
       description: description.trim() || undefined,
+      dueDate: dateInputValueToIso(dueDateInput, initialTask?.dueDate),
       priority,
       tags: finalTags,
     });
@@ -136,22 +167,38 @@ function TaskForm({
           ) : null}
         </div>
 
-        <div className="field-group">
-          <label htmlFor={columnIdField} className="field-label">
-            Column
-          </label>
-          <select
-            id={columnIdField}
-            className="field-select"
-            value={columnId}
-            onChange={(e) => setColumnId(e.target.value)}
-          >
-            {columns.map((col) => (
-              <option key={col.id} value={col.id}>
-                {col.title}
-              </option>
-            ))}
-          </select>
+        <div className="field-row">
+          <div className="field-group">
+            <label htmlFor={columnIdField} className="field-label">
+              Column
+            </label>
+            <select
+              id={columnIdField}
+              className="field-select"
+              value={columnId}
+              onChange={(e) => setColumnId(e.target.value)}
+            >
+              {columns.map((col) => (
+                <option key={col.id} value={col.id}>
+                  {col.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field-group">
+            <label htmlFor={dueDateId} className="field-label">
+              Due date
+              <span className="field-hint">Optional</span>
+            </label>
+            <input
+              id={dueDateId}
+              type="date"
+              className="field-input tabular-nums"
+              value={dueDateInput}
+              onChange={(e) => setDueDateInput(e.target.value)}
+            />
+          </div>
         </div>
 
         <fieldset className="field-group" style={{ border: 0, padding: 0, margin: 0 }}>

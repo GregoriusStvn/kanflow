@@ -10,6 +10,7 @@ interface ColumnLaneProps {
   entry: FilteredColumn;
   isFiltering: boolean;
   onAddTask: (columnId: string) => void;
+  onSelectTask: (task: Task) => void;
   onEditTask: (task: Task) => void;
   onDeleteTask: (taskId: string) => void;
   onEditColumn: (column: FilteredColumn['column']) => void;
@@ -20,6 +21,7 @@ export function ColumnLane({
   entry,
   isFiltering,
   onAddTask,
+  onSelectTask,
   onEditTask,
   onDeleteTask,
   onEditColumn,
@@ -114,6 +116,7 @@ export function ColumnLane({
               <TaskCard
                 key={task.id}
                 task={task}
+                onSelect={onSelectTask}
                 onEdit={onEditTask}
                 onDelete={onDeleteTask}
               />

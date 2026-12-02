@@ -1,5 +1,7 @@
 export type Priority = 'low' | 'medium' | 'high';
 
+export type TaskSource = 'manual' | 'lms';
+
 export interface Task {
   id: string;
   columnId: string;
@@ -10,6 +12,9 @@ export interface Task {
   order: number;
   createdAt: string;
   updatedAt: string;
+  dueDate?: string;
+  externalId?: string;
+  source?: TaskSource;
 }
 
 export interface Column {
@@ -45,6 +50,7 @@ export type ParseBoardResult =
 export const MAX_TAGS = 3;
 
 const VALID_PRIORITIES = new Set<Priority>(['low', 'medium', 'high']);
+const VALID_SOURCES = new Set<TaskSource>(['manual', 'lms']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -191,12 +197,37 @@ export function parseImportedBoard(raw: unknown): ParseBoardResult {
     if (item.updatedAt !== undefined && typeof item.updatedAt !== 'string') {
       return { ok: false, error: `Task "${id}" has invalid "updatedAt".` };
     }
+    if (item.dueDate !== undefined && typeof item.dueDate !== 'string') {
+      return { ok: false, error: `Task "${id}" has invalid "dueDate".` };
+    }
+    if (item.externalId !== undefined && typeof item.externalId !== 'string') {
+      return { ok: false, error: `Task "${id}" has invalid "externalId".` };
+    }
+    if (
+      item.source !== undefined &&
+      (typeof item.source !== 'string' || !VALID_SOURCES.has(item.source as TaskSource))
+    ) {
+      return {
+        ok: false,
+        error: `Task "${id}" has invalid source (expected manual or lms).`,
+      };
+    }
 
     const tags = normalizeTags(item.tags);
     const trimmedDesc =
       typeof item.description === 'string' && item.description.trim().length > 0
         ? item.description.trim()
         : undefined;
+    const trimmedDueDate =
+      typeof item.dueDate === 'string' && item.dueDate.trim().length > 0
+        ? item.dueDate.trim()
+        : undefined;
+    const trimmedExternalId =
+      typeof item.externalId === 'string' && item.externalId.trim().length > 0
+        ? item.externalId.trim()
+        : undefined;
+    const source =
+      item.source !== undefined ? (item.source as TaskSource) : undefined;
 
     taskIds.add(id);
     parsedTasks.push({
@@ -209,6 +240,9 @@ export function parseImportedBoard(raw: unknown): ParseBoardResult {
       order: item.order,
       createdAt: isNonEmptyString(item.createdAt) ? item.createdAt : fallbackNow,
       updatedAt: isNonEmptyString(item.updatedAt) ? item.updatedAt : fallbackNow,
+      ...(trimmedDueDate !== undefined ? { dueDate: trimmedDueDate } : {}),
+      ...(trimmedExternalId !== undefined ? { externalId: trimmedExternalId } : {}),
+      ...(source !== undefined ? { source } : {}),
     });
   }
 

@@ -6,6 +6,7 @@ import type {
   Priority,
   Task,
 } from '../types/kanban.ts';
+import type { LmsImportTaskDraft } from '../utils/icsParser.ts';
 
 export interface StoreState extends BoardState {
   deletedTask: DeletedTaskSnapshot | null;
@@ -17,6 +18,7 @@ export interface CreateTaskInput {
   description?: string;
   priority: Priority;
   tags: string[];
+  dueDate?: string;
 }
 
 export interface UpdateTaskInput {
@@ -26,6 +28,7 @@ export interface UpdateTaskInput {
   description?: string;
   priority: Priority;
   tags: string[];
+  dueDate?: string;
 }
 
 export type BoardAction =
@@ -54,7 +57,11 @@ export type BoardAction =
   | { type: 'SET_SEARCH_QUERY'; payload: string }
   | { type: 'SET_FILTER_PRIORITY'; payload: Priority | 'all' }
   | { type: 'RESET_FILTERS' }
-  | { type: 'IMPORT_BOARD'; payload: { columns: Column[]; tasks: Task[] } };
+  | { type: 'IMPORT_BOARD'; payload: { columns: Column[]; tasks: Task[] } }
+  | {
+      type: 'IMPORT_LMS_TASKS';
+      payload: { columnId: string; drafts: LmsImportTaskDraft[] };
+    };
 
 function reindexColumnTasks(tasks: Task[]): Task[] {
   return tasks.map((task, idx) =>
@@ -71,19 +78,21 @@ function getColumnTasksSorted(tasks: Task[], columnId: string): Task[] {
 export function boardReducer(state: StoreState, action: BoardAction): StoreState {
   switch (action.type) {
     case 'ADD_TASK': {
-      const { columnId, title, description, priority, tags } = action.payload;
+      const { columnId, title, description, priority, tags, dueDate } = action.payload;
       const columnExists = state.columns.some((c) => c.id === columnId);
       if (!columnExists) return state;
 
       const now = new Date().toISOString();
       const colTasks = getColumnTasksSorted(state.tasks, columnId);
       const trimmedDescription = description?.trim();
+      const trimmedDueDate = dueDate?.trim();
 
       const newTask: Task = {
         id: crypto.randomUUID(),
         columnId,
         title: title.trim(),
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
+        ...(trimmedDueDate ? { dueDate: trimmedDueDate } : {}),
         priority,
         tags: normalizeTags(tags),
         order: colTasks.length,
@@ -98,13 +107,15 @@ export function boardReducer(state: StoreState, action: BoardAction): StoreState
     }
 
     case 'UPDATE_TASK': {
-      const { id, columnId, title, description, priority, tags } = action.payload;
+      const { id, columnId, title, description, priority, tags, dueDate } =
+        action.payload;
       const existing = state.tasks.find((t) => t.id === id);
       if (!existing) return state;
       if (!state.columns.some((c) => c.id === columnId)) return state;
 
       const now = new Date().toISOString();
       const trimmedDescription = description?.trim();
+      const trimmedDueDate = dueDate?.trim();
       const updatedFields: Task = {
         ...existing,
         columnId,
@@ -118,6 +129,12 @@ export function boardReducer(state: StoreState, action: BoardAction): StoreState
         updatedFields.description = trimmedDescription;
       } else {
         delete updatedFields.description;
+      }
+
+      if (trimmedDueDate) {
+        updatedFields.dueDate = trimmedDueDate;
+      } else {
+        delete updatedFields.dueDate;
       }
 
       if (existing.columnId === columnId) {
@@ -377,6 +394,70 @@ export function boardReducer(state: StoreState, action: BoardAction): StoreState
         filterPriority: 'all',
         deletedTask: null,
       };
+
+    case 'IMPORT_LMS_TASKS': {
+      const { columnId, drafts } = action.payload;
+      if (drafts.length === 0) return state;
+      if (!state.columns.some((c) => c.id === columnId)) return state;
+
+      const now = new Date().toISOString();
+      const nextTasks = [...state.tasks];
+      const externalIdToIndex = new Map<string, number>();
+      nextTasks.forEach((task, index) => {
+        if (task.externalId) {
+          externalIdToIndex.set(task.externalId, index);
+        }
+      });
+
+      let nextOrder = getColumnTasksSorted(nextTasks, columnId).length;
+
+      for (const draft of drafts) {
+        const trimmedTitle = draft.title.trim();
+        if (!trimmedTitle) continue;
+        const trimmedDesc = draft.description?.trim();
+        const existingIdx = externalIdToIndex.get(draft.externalId);
+
+        if (existingIdx !== undefined) {
+          const existing = nextTasks[existingIdx];
+          const updated: Task = {
+            ...existing,
+            title: trimmedTitle,
+            dueDate: draft.dueDate,
+            tags: normalizeTags(draft.tags),
+            updatedAt: now,
+          };
+          if (trimmedDesc) {
+            updated.description = trimmedDesc;
+          } else {
+            delete updated.description;
+          }
+          nextTasks[existingIdx] = updated;
+        } else {
+          const created: Task = {
+            id: crypto.randomUUID(),
+            columnId,
+            title: trimmedTitle,
+            ...(trimmedDesc ? { description: trimmedDesc } : {}),
+            priority: draft.priority,
+            tags: normalizeTags(draft.tags),
+            order: nextOrder,
+            createdAt: now,
+            updatedAt: now,
+            dueDate: draft.dueDate,
+            externalId: draft.externalId,
+            source: 'lms',
+          };
+          externalIdToIndex.set(draft.externalId, nextTasks.length);
+          nextTasks.push(created);
+          nextOrder += 1;
+        }
+      }
+
+      return {
+        ...state,
+        tasks: nextTasks,
+      };
+    }
 
     default:
       return state;
