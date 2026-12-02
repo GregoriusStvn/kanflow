@@ -21,7 +21,7 @@ Fast, offline-first Kanban board built with React, Vite, strict TypeScript, and 
 - **Pointer & Keyboard Drag-and-Drop:** Powered by `@dnd-kit/core` and `@dnd-kit/sortable` with consistent `order` re-indexing both within a column and across columns—preserving hidden tasks' relative positions when filters are active.
 - **Real-Time Search & Priority Filter:** Filter by title or tag alongside priority (`All`, `High`, `Med`, `Low`) without mutating stored task order, reflected in the header's segmented `Board summary` readout.
 - **Responsive Workbench Layout:** Fluid 4-column desktop grid with a compact vertical **Add column** rail and controlled horizontal scroll snap on narrow viewports.
-- **JSON Portability & Offline-First Persistence:** Automatic `localStorage` sync (`kanflow:v1`) with deterministic seed data fallback on first launch or corrupted storage, plus runtime schema validation (`parseImportedBoard`) on JSON import.
+- **JSON Portability & Offline-First Persistence:** Automatic `localStorage` sync (`kanflow:v1`) starting with 4 empty default columns on first launch, plus runtime schema validation (`parseImportedBoard`) on JSON import.
 
 ## Architecture
 

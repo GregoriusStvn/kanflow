@@ -1,11 +1,12 @@
 import { Calendar } from 'lucide-react';
-import type { Priority, Task } from '../types/kanban.ts';
+import type { Column, Priority, Task } from '../types/kanban.ts';
 import { Modal } from './Modal.tsx';
 
 interface TaskDetailModalProps {
   task: Task | null;
-  columnTitle: string;
+  columns: Column[];
   onClose: () => void;
+  onChangeColumn: (taskId: string, targetColumnId: string) => void;
   onEdit: (task: Task) => void;
   onDelete: (taskId: string) => void;
 }
@@ -69,8 +70,9 @@ function getDueDisplay(dueDateIso?: string): {
 
 export function TaskDetailModal({
   task,
-  columnTitle,
+  columns,
   onClose,
+  onChangeColumn,
   onEdit,
   onDelete,
 }: TaskDetailModalProps) {
@@ -91,8 +93,19 @@ export function TaskDetailModal({
                 <span aria-hidden="true">{prio.symbol}</span>
                 {prio.label}
               </span>
-              {columnTitle ? (
-                <span className="task-detail-stage">{columnTitle}</span>
+              {columns.length > 0 ? (
+                <select
+                  className="task-detail-stage-select"
+                  aria-label="Column stage"
+                  value={task.columnId}
+                  onChange={(e) => onChangeColumn(task.id, e.target.value)}
+                >
+                  {columns.map((col) => (
+                    <option key={col.id} value={col.id}>
+                      {col.title}
+                    </option>
+                  ))}
+                </select>
               ) : null}
               {task.source === 'lms' ? (
                 <span className="task-detail-source">LMS</span>

@@ -107,9 +107,6 @@ export function App() {
   const selectedTask = selectedTaskId
     ? (tasks.find((t) => t.id === selectedTaskId) ?? null)
     : null;
-  const selectedColumnTitle = selectedTask
-    ? (columns.find((c) => c.id === selectedTask.columnId)?.title ?? '')
-    : '';
 
   const isModalOpen =
     taskModal !== null ||
@@ -299,8 +296,11 @@ export function App() {
 
       <TaskDetailModal
         task={selectedTask}
-        columnTitle={selectedColumnTitle}
+        columns={sortedColumns}
         onClose={() => setSelectedTaskId(null)}
+        onChangeColumn={(taskId, targetColumnId) =>
+          moveTask(taskId, targetColumnId, null)
+        }
         onEdit={(task) => {
           setSelectedTaskId(null);
           setTaskModal({ task, defaultColumnId: task.columnId });
