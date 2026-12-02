@@ -2,6 +2,14 @@
 
 Fast, offline-first Kanban board built with React, Vite, strict TypeScript, and `@dnd-kit`. Designed with strict separation between headless state/storage logic and presentational UI components, persistent `localStorage` state, unified JSON/iCalendar (`.ics`) import/export, and full keyboard operability.
 
+## Preview
+
+![KanFlow Board Overview](docs/screenshots/board-overview.png)
+
+| Task Detail Modal | Unified Data Menu (`.json` / `.ics`) |
+| --- | --- |
+| ![KanFlow Task Detail Modal](docs/screenshots/task-detail-modal.png) | ![KanFlow Unified Data Menu](docs/screenshots/data-dropdown.png) |
+
 ## Features
 
 - **Column & WIP Management:** Default `Backlog`, `In Progress`, `Review`, and `Done` stages with optional per-column WIP limits and visual over-limit indicators computed against unfiltered task counts.
