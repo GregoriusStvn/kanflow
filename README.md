@@ -1,146 +1,180 @@
+<div align="center">
+
+<img src="docs/assets/icon.svg" alt="KanFlow Logo" width="72" height="72" />
+
 # KanFlow
 
-A fast, offline-first Kanban board built with React 19, TypeScript, and `@dnd-kit`. Designed with a tactile paper-and-ink OKLCH workbench aesthetic and strict separation between headless state/storage logic and presentational UI—zero accounts, zero servers, and instant client-side filtering.
+Papan Kanban cepat berbasis *offline-first* dengan drag-and-drop pointer maupun keyboard, batas WIP per kolom, impor jadwal tugas otomatis dari kalender LMS Telkom University (`.ics`), serta penyimpanan lokal langsung di browser tanpa perlu akun atau server.
 
 [![React 19](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-SPA-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![dnd-kit](https://img.shields.io/badge/dnd--kit-Sortable-111827?style=flat-square)](https://dndkit.com/)
-[![MIT License](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
+[![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![dnd-kit](https://img.shields.io/badge/dnd--kit-Pointer_%2B_Keyboard-18181B?style=flat-square)](https://dndkit.com/)
+[![Vercel](https://img.shields.io/badge/Deploy-Vercel_Ready-09090B?style=flat-square&logo=vercel&logoColor=white)](vercel.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-52525B?style=flat-square)](LICENSE)
+
+<br />
+
+[**Fitur Utama**](#fitur-utama) · [**Impor LMS `.ics`**](#impor-kalender-lms-telkom-university-ics) · [**Shortcut Keyboard**](#shortcut-keyboard) · [**Menjalankan di Lokal**](#menjalankan-di-lokal)
+
+<br />
+
+<img src="docs/screenshots/board-overview.png" alt="Pratinjau Board KanFlow Desktop" width="100%" />
+
+<sub>Pratinjau workspace desktop KanFlow (1280x800) dengan palet paper-and-ink OKLCH dan 4 tahap default.</sub>
+
+</div>
 
 ---
 
-## Screenshots
+## Pratinjau Fitur
 
-### Desktop — Board Overview
-
-![KanFlow Board Overview](docs/screenshots/board-overview.png)
-
-### Desktop — Task Detail Modal
-
-![KanFlow Task Detail Modal](docs/screenshots/task-detail-modal.png)
-
-### Desktop — Unified Data Menu (Import & Export)
-
-![KanFlow Unified Data Menu](docs/screenshots/data-dropdown.png)
+| Modal Detail Tugas | Menu Data Terpadu (`.json` & `.ics`) |
+| :---: | :---: |
+| <img src="docs/screenshots/task-detail-modal.png" alt="Modal Detail Tugas KanFlow" width="100%" /> | <img src="docs/screenshots/data-dropdown.png" alt="Dropdown Data Import dan Export KanFlow" width="100%" /> |
+| <sub>Klik kartu untuk melihat deskripsi lengkap, tenggat waktu, timestamp, dan pindah kolom 1-tap.</sub> | <sub>Satu tombol `Data` dengan deteksi otomatis antara backup `.json` dan kalender LMS `.ics`.</sub> |
 
 ---
 
-## Features
+## Fitur Utama
 
-- **Column & Soft WIP Management** — Starts with 4 empty default stages (`Backlog`, `In Progress`, `Review`, `Done`), supports adding/renaming/deleting columns with safe task migration when deleting non-empty stages, and displays visual over-WIP alerts computed from unfiltered task counts.
-- **Task CRUD & 5-Second Undo** — Create and edit tasks (`Title`, optional `Description`, optional `Due date`, priority `low` / `medium` / `high`, and up to 3 tags) in native `<dialog>` forms; deleting a task triggers a 5-second countdown toast to restore it to its original column and index.
-- **Card Hover Preview & Detail Modal** — Keeps cards compact at rest with a subtle description indicator, reveals up to 4 lines on hover or keyboard focus, and opens a full `<dialog>` detail view on click with metadata, timestamps, 1-tap column stage switching, and quick `Edit` / `Delete` actions.
-- **Unified `Data` Menu & Auto-Detected Import** — One **Data** dropdown in the header combines **Import** (automatically detecting `.json` board backups vs. `.ics` LMS calendar exports) and **Export** (`.json`), validated at runtime via `parseImportedBoard`.
-- **Offline LMS Calendar Import (`.ics`)** — Parses Telkom University LMS (Moodle) `.ics` calendar exports completely in the browser with `UID`-based deduplication, deadline window filters, and automatic priority mapping.
-- **Pointer & Keyboard Drag-and-Drop** — Powered by `@dnd-kit/core` and `@dnd-kit/sortable` with consistent `order` re-indexing inside and across columns—even while search or priority filters hide other cards.
-- **Real-Time Search & Priority Filtering** — Filter by title or `#tag` alongside priority (`All`, `High`, `Med`, `Low`) without mutating persisted order, reflected in the header's segmented `Board summary` bar.
-- **Mobile-Ready & Accessible Primitives** — Built on native `<dialog>` (`showModal()` + `closedby="any"` fallback) and `popover="auto"` (`commandfor` / `focusgroup` with fallbacks), skip-to-board link, visible `:focus-visible` rings, 36px coarse-pointer touch targets, and horizontal swipe snap on narrow viewports.
-- **LocalStorage Persistence** — Automatically syncs board state (`kanflow:v1`) and LMS import preferences (`kanflow:lms-settings:v1`) with `try/catch` storage guards.
-
----
-
-## Offline LMS Calendar Import (`.ics`)
-
-Import assignment and quiz deadlines exported from Telkom University LMS (Moodle) without credentials or a backend:
-
-1. In Moodle / Telkom University LMS, open **Calendar → Export calendar → Export (.ics)** to download your `.ics` file.
-2. Click **Data → Import** in KanFlow's header and choose the `.ics` file (KanFlow auto-detects `.ics` vs. `.json` and opens the import modal pre-loaded with a live preview).
-3. Configure persisted rules (`kanflow:lms-settings:v1`): **Target column**, **Skip past deadlines**, **Time window** (`14`, `30`, `60` days, or `All upcoming`), and **Auto-priority by deadline** thresholds (`High <= N days`, `Med <= N days`).
-4. Review `new`, `updates`, and `filtered` counts, then click **Import**.
-
-- **UID Deduplication:** Each `VEVENT` stores its iCalendar `UID` in `task.externalId` (`source: 'lms'`). Re-importing an updated `.ics` file updates matching tasks' title, description, due date, and tags in place while preserving their current column, manual order, and priority.
-- **Course Tags & Due Badges:** `CATEGORIES` values map into a course tag alongside `#lms` (max 3 tags), and cards display `Overdue · <date>` or `Due <date>` (`tabular-nums`) with urgent styling within 48 hours.
+- **Manajemen Kolom & Soft WIP Limit:** Mulai dari 4 kolom default kosong (`Backlog`, `In Progress`, `Review`, `Done`), tambah/ubah/hapus kolom dengan konfirmasi migrasi tugas yang aman jika kolom masih berisi kartu, serta indikator visual saat jumlah tugas melampaui `wipLimit` (dihitung dari jumlah asli meski filter aktif).
+- **CRUD Tugas & Undo 5 Detik:** Buat dan ubah tugas (`Title`, `Description`, `Due date`, prioritas `low` / `medium` / `high`, dan maksimal 3 tag) menggunakan modal native `<dialog>`. Menghapus tugas memunculkan toast *countdown* 5 detik untuk mengembalikan kartu ke kolom dan posisi semula.
+- **Pratinjau Hover & Modal Detail Kartu:** Kartu tampil ringkas dengan ikon penanda deskripsi, membuka cuplikan hingga 4 baris saat di-hover atau difokuskan, dan membuka modal detail penuh saat diklik—lengkap dengan dropdown pindah tahap kolom 1-tap untuk kenyamanan di HP.
+- **Menu `Data` Terpadu & Auto-Detect Format:** Satu tombol dropdown **Data** menggabungkan **Import** (mendeteksi otomatis file backup `.json` vs. kalender LMS `.ics`) dan **Export** (`.json`) dengan validasi skema runtime (`parseImportedBoard`).
+- **Impor Kalender LMS `.ics` Offline:** Mengurai file ekspor iCalendar Moodle / LMS Telkom University langsung di browser tanpa mengirim kredensial atau data ke server mana pun.
+- **Drag-and-Drop Pointer & Keyboard:** Didukung `@dnd-kit/core` dan `@dnd-kit/sortable` dengan re-indexing `order` yang konsisten di dalam maupun antar kolom tanpa mengacaukan urutan kartu yang sedang tersembunyi oleh filter.
+- **Pencarian Real-Time & Filter Prioritas:** Filter cepat berdasarkan judul atau `#tag` serta tingkat prioritas (`All`, `High`, `Med`, `Low`) dengan ringkasan segmen `Board summary` di header.
+- **Responsif di Desktop & HP:** Layout kolom adaptif dengan rail vertikal `Add column` di desktop, isyarat geser (*swipe cue*) + *scroll snap* di layar sempit, target sentuh `36px` pada perangkat layar sentuh, dan input `16px` agar browser mobile tidak auto-zoom.
 
 ---
 
-## Keyboard Shortcuts
+## Impor Kalender LMS Telkom University (`.ics`)
 
-| Shortcut | Context | Action |
+KanFlow dapat menarik jadwal tugas dan kuis dari file kalender LMS secara *offline*:
+
+1. Di LMS Telkom University (Moodle), buka **Calendar → Export calendar → Export (`.ics`)** untuk mengunduh file kalender kamu.
+2. Di KanFlow, klik **Data → Import** lalu pilih file `.ics` tersebut (format otomatis dikenali dan modal impor terbuka dengan daftar tugas yang sudah terbaca).
+3. Atur preferensi impor (tersimpan otomatis di `kanflow:lms-settings:v1`):
+   - **Target column:** Kolom tujuan untuk tugas baru.
+   - **Skip past deadlines:** Lewati tenggat waktu yang sudah berlalu.
+   - **Time window:** Batasi impor untuk `14`, `30`, `60` hari ke depan, atau `All upcoming`.
+   - **Auto-priority by deadline:** Tetapkan prioritas `High` (`<= N hari`), `Med` (`<= N hari`), atau `Low` otomatis berdasarkan sisa waktu.
+4. Periksa jumlah `new`, `updates`, dan `filtered` pada panel pratinjau, lalu klik **Import**.
+
+> **Anti-Duplikat (`UID`) & Badge Tenggat:** Setiap event menyimpan `UID` iCalendar pada `task.externalId` (`source: 'lms'`). Saat file `.ics` yang sama atau versi terbaru diimpor ulang, tugas yang sudah ada diperbarui di tempat (judul, deskripsi, tanggal tenggat, dan tag) tanpa membuat duplikat dan tanpa memindahkan posisinya dari kolom `In Progress` / `Done`. Tag mata kuliah diambil dari `CATEGORIES` bersama `#lms`, sedangkan badge tenggat waktu menandai status `Overdue` atau jatuh tempo dalam 48 jam.
+
+---
+
+## Shortcut Keyboard
+
+| Tombol | Konteks | Aksi |
 | --- | --- | --- |
-| `N` | Global (outside inputs) | Open the **New task** modal |
-| `/` | Global (outside inputs) | Focus and select the search input |
-| `Esc` | Modal / Menu open | Close the active `<dialog>` or `Data` dropdown and restore focus |
-| `Esc` | Search active / focused | Clear active query and blur the search input |
-| `Enter` / `Space` | Focused card body | Open the full task detail modal |
-| `ArrowDown` / `ArrowUp` / `Home` / `End` | **Data** dropdown | Open and navigate **Import** / **Export** menu commands |
-| `Space` / `Enter`, then `Arrow` keys | Focused drag handle | Pick up, move within/across columns, and drop a task |
+| `N` | Global (di luar input) | Buka modal **New task** |
+| `/` | Global (di luar input) | Fokus dan pilih kotak pencarian |
+| `Esc` | Modal / menu terbuka | Tutup `<dialog>` atau dropdown `Data` aktif dan kembalikan fokus |
+| `Esc` | Pencarian aktif / fokus | Kosongkan query pencarian dan lepaskan fokus |
+| `Enter` / `Space` | Fokus pada isi kartu | Buka modal detail tugas |
+| `ArrowDown` / `ArrowUp` / `Home` / `End` | Dropdown **Data** | Buka dan navigasi menu **Import** / **Export** |
+| `Space` / `Enter`, lalu tombol panah | Fokus pada drag handle | Angkat, geser urutan/kolom, dan lepaskan kartu |
 
 ---
 
-## Tech Stack & Architecture
+## Arsitektur & Sistem Desain
 
-- **Framework & Build:** React 19, TypeScript (`strict: true`), Vite 8
-- **Drag & Drop / Icons:** `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `lucide-react`
-- **Styling & Typography:** Custom OKLCH design tokens (`src/styles/tokens.css`), `IBM Plex Sans` & `IBM Plex Mono`, native `<dialog>` & Popover API progressive enhancement
-- **Linting & Hosting:** `oxlint`, Vercel static SPA config (`vercel.json`)
+- **Pemisahan Headless State & UI:** Logika reducer, sinkronisasi `localStorage` (`kanflow:v1`), validasi skema JSON, dan parser `.ics` berdiri terpisah di `src/store/`, `src/hooks/`, dan `src/utils/`, terpisah total dari komponen presentasional di `src/components/`.
+- **Palet OKLCH & Tipografi Workbench:** Dibangun dengan token OKLCH bernuansa kertas-dan-tinta (*paper-and-ink*), font `IBM Plex Sans` + `IBM Plex Mono` (`tabular-nums` untuk seluruh penghitung dan tanggal), satu aksen *burnt terracotta* untuk aksi utama, serta fokus indikator `:focus-visible` berstandar aksesibilitas.
+- **Native Web Primitives:** Memanfaatkan `<dialog>` (`showModal()` + fallback `closedby="any"`) dan Popover API (`popover="auto"`, `commandfor`, `focusgroup` lengkap dengan fallback non-anchor & keyboard) sesuai panduan *Modern Web Guidance*.
+
+---
+
+## Tech Stack
+
+- **Framework & Bahasa:** React 19, TypeScript 7 (`strict: true`), Vite 8
+- **Drag & Drop & Ikon:** `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`, `lucide-react`
+- **Styling & Tipografi:** Custom CSS Tokens (OKLCH), `IBM Plex Sans`, `IBM Plex Mono`
+- **Kualitas Kode & Hosting:** `oxlint`, `tsc --noEmit`, Vercel SPA (`vercel.json`)
+
+---
+
+## Struktur Proyek
 
 ```text
 kanflow/
 ├── docs/
-│   └── screenshots/                  # Verified desktop UI screenshots
+│   ├── assets/icon.svg               # Logo vektor KanFlow
+│   └── screenshots/                  # Screenshot UI desktop terverifikasi
 ├── src/
 │   ├── components/
 │   │   ├── Board.tsx                 # DndContext, collision detection, DragOverlay & rail
-│   │   ├── ColumnLane.tsx            # Droppable stage, SortableContext, WIP badge & empty states
-│   │   ├── ColumnModal.tsx           # Create/edit column title and optional WIP limit
-│   │   ├── DeleteColumnModal.tsx     # Safe task migration or discard dialog
-│   │   ├── HeaderBar.tsx             # Brand, segmented summary, search, filter, Data menu, CTA
-│   │   ├── LmsImportModal.tsx        # Offline .ics dropzone, persisted rules & live diff preview
-│   │   ├── Modal.tsx                 # Native <dialog> wrapper with closedby="any" fallback
-│   │   ├── TaskCard.tsx              # Sortable card with drag handle, hover reveal & due badge
-│   │   ├── TaskDetailModal.tsx       # Native <dialog> detail view with 1-tap stage switch
-│   │   ├── TaskModal.tsx             # Create/edit task form with due date & tag chips (max 3)
-│   │   └── ToastBar.tsx              # 5s undo toast & import/export status notifications
+│   │   ├── ColumnLane.tsx            # Kolom droppable, SortableContext, WIP & empty state
+│   │   ├── ColumnModal.tsx           # Form tambah/edit kolom dan WIP limit
+│   │   ├── DeleteColumnModal.tsx     # Dialog migrasi atau hapus isi kolom
+│   │   ├── HeaderBar.tsx             # Brand, summary segmen, search, filter & menu Data
+│   │   ├── LmsImportModal.tsx        # Dropzone .ics, aturan tersimpan & pratinjau diff
+│   │   ├── Modal.tsx                 # Wrapper native <dialog> + fallback light-dismiss
+│   │   ├── TaskCard.tsx              # Kartu sortable dengan drag handle & pratinjau hover
+│   │   ├── TaskDetailModal.tsx       # Modal detail tugas penuh + pindah kolom 1-tap
+│   │   ├── TaskModal.tsx             # Form tambah/edit tugas + tanggal tenggat & tag
+│   │   └── ToastBar.tsx              # Notifikasi toast & countdown Undo 5 detik
 │   ├── hooks/
-│   │   ├── useFilteredBoard.ts       # Memoized search, priority & unfiltered WIP selector
-│   │   └── useKeyboardShortcuts.ts   # Global shortcut listener (N, /, Esc)
+│   │   ├── useFilteredBoard.ts       # Selector memoized pencarian, prioritas & WIP
+│   │   └── useKeyboardShortcuts.ts   # Listener shortcut global (N, /, Esc)
 │   ├── store/
-│   │   ├── boardReducer.ts           # Pure reducer for tasks, columns, DnD order, LMS & undo
-│   │   ├── seedData.ts               # Empty 4-column starter board
-│   │   ├── storage.ts                # localStorage guards, LMS settings & JSON export helper
-│   │   └── useBoardStore.ts          # React store hook syncing state to localStorage
+│   │   ├── boardReducer.ts           # Reducer murni task, kolom, DnD, LMS & undo
+│   │   ├── seedData.ts               # 4 kolom default kosong saat pertama kali dibuka
+│   │   ├── storage.ts                # Guard localStorage, preferensi LMS & export JSON
+│   │   └── useBoardStore.ts          # Hook store dengan auto-sync localStorage
 │   ├── styles/
-│   │   ├── tokens.css                # OKLCH paper-and-ink tokens, type, radius & motion
-│   │   └── global.css                # Responsive layout, :focus-visible, dialog & popover rules
+│   │   ├── tokens.css                # Token OKLCH, skala tipe, radius & motion
+│   │   └── global.css                # Layout responsif, dialog, popover & scrollbar
 │   ├── types/
-│   │   └── kanban.ts                 # Core domain types & runtime JSON schema validator
+│   │   └── kanban.ts                 # Definisi tipe domain & validator skema JSON
 │   ├── utils/
-│   │   └── icsParser.ts              # Zero-dependency RFC 5545 .ics parser & UID diff summary
-│   ├── App.tsx                       # Root orchestration, auto-detect import & modal state
-│   └── main.tsx                      # App mount
-├── index.html                        # Font preconnects & document metadata
-├── package.json                      # Dependencies & scripts
-├── vercel.json                       # Vercel Vite SPA deployment configuration
-└── vite.config.ts                    # Vite configuration
+│   │   └── icsParser.ts              # Parser RFC 5545 .ics tanpa dependensi eksternal
+│   ├── App.tsx                       # Orkestrasi state, auto-detect import & modal
+│   └── main.tsx                      # Entry point aplikasi
+├── index.html                        # Metadata dokumen & preconnect font
+├── package.json                      # Dependensi & skrip build/lint
+├── vercel.json                       # Konfigurasi deployment static SPA di Vercel
+└── vite.config.ts                    # Konfigurasi Vite
 ```
 
 ---
 
-## Local Development
+## Menjalankan di Lokal
 
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Start the development server
-npm run dev
-
-# 3. Run TypeScript typechecking
-npx tsc --noEmit
-
-# 4. Run the linter
-npm run lint
-
-# 5. Build production bundle (tsc -b && vite build -> dist/)
-npm run build
-
-# 6. Preview production bundle locally
-npm run preview
-```
+1. Clone repositori dan install dependencies:
+   ```bash
+   git clone https://github.com/GregoriusStvn/kanflow.git
+   cd kanflow
+   npm install
+   ```
+2. Jalankan server development:
+   ```bash
+   npm run dev
+   ```
+3. Cek TypeScript strict mode & linter:
+   ```bash
+   npx tsc --noEmit
+   npm run lint
+   ```
+4. Build & pratinjau hasil produksi:
+   ```bash
+   npm run build
+   npm run preview
+   ```
 
 ---
 
-## License
+## Deploy ke Vercel
 
-Licensed under the [MIT License](LICENSE). Copyright (c) 2026 GregoriusStvn.
+Repository ini sudah menyertakan [`vercel.json`](./vercel.json) dengan preset Vite (`npm run build` → `dist`). Cukup hubungkan repo `GregoriusStvn/kanflow` di Vercel lalu klik **Deploy**.
+
+> **Catatan Penyimpanan:** Karena bersifat *offline-first* tanpa backend, seluruh data board dan pengaturan impor LMS disimpan terpisah di `localStorage` pada masing-masing browser pengguna. Gunakan **Data → Export (`.json`)** dan **Data → Import** untuk memindahkan data antar perangkat.
+
+---
+
+## Lisensi
+
+Dirilis di bawah lisensi **MIT**. Lihat [`LICENSE`](./LICENSE) untuk detail lengkapnya.
